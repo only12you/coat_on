@@ -88,3 +88,15 @@
 /* v593p35: L당·㎡당 단가 열 */
 .esh .eptr.mg .lp,.esh .eptr.mg .sqp{text-align:right;font-size:11.5px;color:#334a73;padding-right:5px;font-variant-numeric:tabular-nums}
 .esh .eptr.mg.h .lp{text-align:center;padding-right:0;color:inherit;font-size:inherit}
+
+/* 사양별 소계 · A4 쪽 나누기 */
+.esh.ekf .ekr.esub{display:block;background:#f7f7f7;border-top:1px solid #333}
+.esh.ekf .ekr.esub>div.trw{display:flex;justify-content:flex-end;align-items:center;gap:20px;border:0;padding:3px 12px;font-weight:800;font-size:12.5px}
+.esh .eptr.mg.esub{display:flex;justify-content:flex-end;align-items:center;gap:24px;background:#eef4fd;padding:7px 14px!important;font-weight:800;color:#12306b}
+.esh .eptr.mg.esub>span{padding:0!important}
+.esh.espaged.espaged{padding:0!important;min-height:0!important;background:transparent;box-shadow:none}
+.esh.espaged .espg{box-sizing:border-box;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.esh.espaged .espb{display:flow-root}
+#es .rpw .espg+.espg,#qv .espg+.espg{margin-top:16px}
+.esh.ekf.espaged .ekr input:not(#_a):not(#_b){height:19px!important;margin:6px 0 0!important}
+.esh.espaged .eptr input.r:not(#_a):not(#_b),.esh.espaged .eptr .ev.r:not(#_a):not(#_b){height:28px!important;margin:0!important}
