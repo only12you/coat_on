@@ -693,9 +693,9 @@ function esPaginate(el){if(!el||!el.classList||el.classList.contains('espaged'))
   const tail=rest.slice(last+1);if(tail.length){const d=document.createElement('div');d.className='estail';d.append(...tail);items.push({b:d})}
   el.classList.add('espaged');let body,n=0;
   const rp=x=>{const c=x.cloneNode(true);c.classList.add('esrp');return c};
-  const page=()=>{const pg=document.createElement('div');pg.className='espg';pg.style.padding=pad.join(' ');pg.style.height=H+'px';body=document.createElement('div');body.className='espb';pg.append(body);el.append(pg);if(title)body.append(n?rp(title):title);n++};
-  const over=()=>body.offsetHeight>room,base=title?1:0;page();
-  items.forEach(it=>{if(it.b){body.append(it.b);const em=[...body.querySelectorAll('.em')];while(over()&&em.length)em.pop().remove();if(over()&&body.children.length>base+1){it.b.remove();page();body.append(it.b)}return}
+  const page=()=>{const pg=document.createElement('div');pg.className='espg';pg.style.padding=pad.join(' ');pg.style.height=H+'px';body=document.createElement('div');body.className='espb';pg.append(body);el.append(pg);if(title&&!(land&&n))body.append(n?rp(title):title);n++};
+  const over=()=>body.offsetHeight>room,base=()=>body.querySelector(':scope>.eph')?1:0;page();
+  items.forEach(it=>{if(it.b){body.append(it.b);const em=[...body.querySelectorAll('.em')];while(over()&&em.length)em.pop().remove();if(over()&&body.children.length>base()+1){it.b.remove();page();body.append(it.b)}return}
    const all=[...it.t.children],head=all.filter(r=>r.classList.contains('h')),rows=all.filter(r=>!r.classList.contains('h'));let wrap=null,pre=null,first=true;
    const open=()=>{if(wrap)return;if(it.pre){pre=first?it.pre:rp(it.pre);body.append(pre)}wrap=it.t.cloneNode(false);head.forEach(h=>wrap.append(first?h:rp(h)));body.append(wrap);first=false};
    for(const row of rows){open();wrap.append(row);if(!over())continue;
@@ -706,7 +706,7 @@ function esPaginate(el){if(!el||!el.classList||el.classList.contains('espaged'))
     if((row.classList.contains('esub')||row.classList.contains('ek9'))&&prev()){const p=prev();p.remove();carry.unshift(p);if(p.classList.contains('esub')&&prev()){const q=prev();q.remove();carry.unshift(q)}}
     if(prev()&&prev().classList.contains('sgh')){const p=prev();p.remove();carry.unshift(p)}
     const empty=!data().length;
-    if(empty&&body.children.length<=base+(pre?2:1)){wrap.append(...carry);continue}
+    if(empty&&body.children.length<=base()+(pre?2:1)){wrap.append(...carry);continue}
     if(empty){wrap.remove();if(pre){pre.remove();if(pre===it.pre)first=true}if(!pre||pre===it.pre)first=true}
     page();wrap=null;pre=null;open();wrap.append(...carry)}
    if(!rows.length)open()})}
