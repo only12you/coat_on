@@ -558,7 +558,7 @@ function shImg(){IMGB=null;return IMGP=(async()=>{await ldp();const w=document.c
 async function shareBlob(bl,name){const ty=bl.type||(/\.pdf$/i.test(name)?'application/pdf':'application/octet-stream'),f=new File([bl],name,{type:ty});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else if(navigator.share){await navigator.share({title:name,text:name+' (기술자료)'});tt('이 기기는 파일 공유를 지원하지 않아<br>제목만 공유했습니다')}else{dl(bl,name);tt('공유창을 지원하지 않아 파일을 저장했습니다')}}catch(x){if(!(x&&x.name=='AbortError')){try{dl(bl,name);tt('공유가 막혀 있어 파일을 저장했습니다')}catch(y){tt('공유할 수 없습니다')}}}}
 async function tshare(n){const p=P(n);if(!p)return tt('제품을 먼저 선택하세요');const f=await idb('get',n).catch(()=>0);if(f){const bl=f.buf?new Blob([f.buf],{type:f.type}):f.b;return shareBlob(bl,f.name)}if(p.url){try{if(navigator.share)return await navigator.share({title:p.n+' 기술자료',url:p.url})}catch(x){if(x&&x.name=='AbortError')return}try{await navigator.clipboard.writeText(p.url);tt('TDS 링크를 복사했습니다')}catch(x){tt(p.url)}return}tt('첨부된 TDS가 없습니다')}
 function prn(){try{window.print()}catch(x){tt('이 화면에서는 인쇄가 막혀 있습니다<br>이미지 공유·저장을 이용하세요')}}
-function prnBlob(bl,name){const u=URL.createObjectURL(bl);if(/^image/.test(bl.type)||/\.(png|jpe?g|gif|webp)$/i.test(name)){const w=document.createElement('iframe');w.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';w.srcdoc='<style>@page{size:A4 '+(window.LASTLAND?'landscape':'portrait')+';margin:0}</style>'+'<style>html,body{margin:0;height:100%}img{display:block;margin:0 auto;max-width:100%;max-height:100vh}</style><img src="'+u+'" onload="print()">';document.body.append(w);return setTimeout(()=>w.remove(),60000)}
+function prnBlob(bl,name,np){const u=URL.createObjectURL(bl);if(np>1){const im=new Image();im.onload=()=>{const h=im.height/np,L=window.LASTLAND;let m='';for(let i=0;i<np;i++){const c=document.createElement('canvas');c.width=im.width;c.height=Math.round(h);c.getContext('2d').drawImage(im,0,i*h,im.width,h,0,0,im.width,c.height);m+='<img src="'+c.toDataURL('image/jpeg',.92)+'">'}const w=document.createElement('iframe');w.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';w.onload=()=>setTimeout(()=>w.contentWindow.print(),300);w.srcdoc='<style>@page{size:A4 '+(L?'landscape':'portrait')+';margin:0}html,body{margin:0}img{display:block;width:100%;break-after:page;page-break-after:always}img:last-child{break-after:auto;page-break-after:auto}</style>'+m;document.body.append(w);setTimeout(()=>w.remove(),60000)};im.src=u;return}if(/^image/.test(bl.type)||/\.(png|jpe?g|gif|webp)$/i.test(name)){const w=document.createElement('iframe');w.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';w.srcdoc='<style>@page{size:A4 '+(window.LASTLAND?'landscape':'portrait')+';margin:0}</style>'+'<style>html,body{margin:0;height:100%}img{display:block;margin:0 auto;max-width:100%;max-height:100vh}</style><img src="'+u+'" onload="print()">';document.body.append(w);return setTimeout(()=>w.remove(),60000)}
 const w=document.createElement('iframe');w.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0';w.src=u;w.onload=()=>{try{w.contentWindow.focus();w.contentWindow.print()}catch(x){open(u,'_blank')||tt('인쇄창을 열 수 없습니다<br>공유 후 다른 앱에서 인쇄하세요')}};document.body.append(w);setTimeout(()=>w.remove(),120000)}
 function fit(){}
 addEventListener('resize',()=>fit(document));document.fonts&&document.fonts.ready.then(()=>fit(document));addEventListener('load',()=>fit(document));
@@ -619,14 +619,14 @@ function esGroups0(){const E=esS(),G=[];
    if(L.length)G.push({k:'s',kt:'y',tag:'SYS',lab:SY.groups[k]||{},sn:gr.name,A:+((SY.groups[k]||{}).area)||+SY.area||1,L:L.map(x=>({...x,lab:lb[x.i]||'',ord:lb[x.i]||od(x.i+1)}))})})}
  return G}
 function esRows(){return esSf(esRows0,[])}
-function esRows0(){const R=[];esGroups().forEach((g,gi)=>{g.L.forEach(x=>{try{const p=P(x.c.n),Ac=+x.c.area||g.A,a=x.r[0],t=x.r[1],u=UN(p);
+function esRows0(){const R=[];esGroups().forEach((g,gi)=>{const st=R.length;g.L.forEach(x=>{try{const p=P(x.c.n),Ac=+x.c.area||g.A,a=x.r[0],t=x.r[1],u=UN(p);
  R.push({k:g.k+x.i,g:g.k+x.i,sn:g.sn||'',n:(g.k=='s'?x.ord:od(x.i+1))+' · '+x.c.n,s:F(a.pk)+u,pk:a.pk,un:u,q:a.nc?'':(Ac>0?Math.ceil(a.ac*Ac/a.pk-1e-9):0),p:+x.c.price||0,m:'',ar:Ac>0?Ac:'',nc:a.nc?1:0});
  if(t)R.push({k:g.kt+x.i,g:g.k+x.i,n:'└ '+tnClean(p.tn||'희석제'),s:F(t.pk)+'L',pk:t.pk,un:'L',q:Ac>0?Math.ceil(t.ac*Ac/t.pk-1e-9):0,p:+x.c.tprice||0,m:''});
 }catch(er){window.ESERR=(er&&er.message)||String(er);R.push({k:g.k+x.i,g:g.k+x.i,sn:g.sn||'',n:(g.k=='s'?x.ord:od(x.i+1))+' · '+(x.c&&x.c.n||'제품명 입력'),s:'수량·단가 직접 입력',q:'',p:+(x.c&&x.c.price)||0,m:'',nc:1})}});
  const LB=lbCalc(g.lab,g.A);if(LB){const d2=v=>+v.toFixed(2),gk='L'+g.k+gi,ps=(g.lab||{}).ps,px=w=>LB.B?'':' · 투입량 '+(+w.toFixed(4))+'인/㎡'+(ps?' · '+ps.s+(ps.v?'':'(검증 전)'):'');
   if(LB.qp>0)R.push({k:'lp'+gk,g:gk,sn:'',n:'노무비 · 도장공',s:'인',q:d2(LB.qp),p:LB.s.rp,m:(g.sn||'전체')+(LB.m>1?' · 할증 '+LB.s.sc+'%':'')+px(LB.pp),dec:1});
   if(LB.qn>0)R.push({k:'ln'+gk,g:gk,sn:'',n:'노무비 · 보통인부',s:'인',q:d2(LB.qn),p:LB.s.rn,m:(g.sn||'전체')+px(LB.pn),dec:1});
-  if(LB.tool>0)R.push({k:'lt'+gk,g:gk,sn:'',n:'공구손료 ('+LB.s.tl+'%)',s:'식',q:1,p:LB.tool,m:''})}});if(esS().pq!==0)(window.subRows?subRows():[]).forEach(r=>R.push({k:'b'+r.k,g:'b'+r.k,sn:'',n:r.n,s:r.s,q:r.q,p:r.p,m:r.m}));return R}
+  if(LB.tool>0)R.push({k:'lt'+gk,g:gk,sn:'',n:'공구손료 ('+LB.s.tl+'%)',s:'식',q:1,p:LB.tool,m:''})}R.slice(st).forEach(r=>{r.sg=gi;r.sgn=g.sn||''})});const GS=esGroups(),ci=GS.findIndex(g=>g.k=='c');if(esS().pq!==0)(window.subRows?subRows():[]).forEach(r=>R.push({sg:ci<0?GS.length:ci,sgn:ci<0?'부자재':'',k:'b'+r.k,g:'b'+r.k,sn:'',n:r.n,s:r.s,q:r.q,p:r.p,m:r.m}));return R}
 const esToday=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function esAutoNo(){const E=esS(),d=new Date(),ym=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');S.qs=S.qs||{};E.no='CC-'+ym+'-'+String((S.qs[ym]||0)+1).padStart(4,'0')}
 function esIssue(){const E=esS(),m=/^(?:PQC|CC)-(\d{4})-(\d{4})$/.exec(String(E.no||'').trim());if(!m)return;S.qs=S.qs||{};if((S.qs[m[1]]||0)<+m[2]){S.qs[m[1]]=+m[2];sv()}}
@@ -640,10 +640,10 @@ function esHTML0(){
  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(V[0]||''),dt=m?`${m[1]} 년 ${+m[2]} 월 ${+m[3]} 일`:(V[0]||'');
  const head=`<div class="ekh"><div class="ekl">${row('수신',V[1],'귀하')}${row('현장명',V[3])}${row('견적날짜',dt)}${row('유효기간',V[4])}</div><div class="ekr2"><div class="ekg">공급자</div><div class="ekb">${row('상호명',SP.n)}${row('주소',SP.a)}${row('담당자',SP.m)}${row('연락처',SP.c)}</div></div></div>`;
  const cell=(r,i)=>{const o=E.o[r.k]||{},q=fm(o.q!==undefined?o.q:r.q),pr=fm(o.p!==undefined?o.p:r.p);const sz=r.pk?F(r.pk):(r.s||'-'),un=r.pk?r.un:'';
-  return `<div class="ekr ei" data-k="${r.k}" data-pk="${r.pk||0}"><div>${i}</div><div class="l">${esc(r.n)}</div><div>${esc(sz)}</div><div>${esc(un)}</div><div><input class="r" data-f="p" inputmode="decimal" value="${esc(pr||'')}" oninput="esO('${r.k}','p',this.value)"></div><div class="up"></div><div><input class="r" data-f="q" inputmode="decimal" value="${esc(q)}" oninput="esO('${r.k}','q',this.value)"></div><div class="am"></div><div class="l bg">${esc(r.m||'')}</div></div>`};
- let no=0;let rows=R.map(r=>cell(r,++no)).join('');
+  return `<div class="ekr ei" data-k="${r.k}" data-g="${r.sg}" data-pk="${r.pk||0}"><div>${i}</div><div class="l">${esc(r.n)}</div><div>${esc(sz)}</div><div>${esc(un)}</div><div><input class="r" data-f="p" inputmode="decimal" value="${esc(pr||'')}" oninput="esO('${r.k}','p',this.value)"></div><div class="up"></div><div><input class="r" data-f="q" inputmode="decimal" value="${esc(q)}" oninput="esO('${r.k}','q',this.value)"></div><div class="am"></div><div class="l bg">${esc(r.m||'')}</div></div>`};
+ let no=0,nsub=0;const RS=R.slice().sort((a,b)=>a.sg-b.sg);let rows=RS.map((r,i)=>{let h=cell(r,++no);const nx=RS[i+1];if(!nx||nx.sg!==r.sg){nsub++;h+=`<div class="ekr esub"><div class="trw"><span>소 계${r.sgn?' · '+esc(r.sgn):''}</span><b data-sub="${r.sg}"></b></div></div>`}return h}).join('');
  rows+=E.x.map((x,j)=>{no++;return `<div class="ekr ei" data-k="x${j}" data-pk="0"><div>${no}</div><div class="l"><input value="${esc(x.n)}" placeholder="품명" oninput="esX(${j},'n',this.value)"></div><div><input value="${esc(x.s)}" placeholder="규격" oninput="esX(${j},'s',this.value)"></div><div></div><div><input class="r" data-f="p" inputmode="decimal" value="${esc(fm(x.p))}" oninput="esX(${j},'p',this.value)"></div><div class="up"></div><div><input class="r" data-f="q" inputmode="decimal" value="${esc(fm(x.q))}" oninput="esX(${j},'q',this.value)"></div><div class="am"></div><div></div></div>`}).join('');
- for(let k=no;k<26;k++)rows+='<div class="ekr em"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>';
+ for(let k=no+nsub;k<26;k++)rows+='<div class="ekr em"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>';
  return `<div class="esh epd ekf"><div class="eph"><div class="epk">견 적 서</div></div>${head}
 <div class="ept tdt">견적 세부 내용</div>
 <div class="ekt"><div class="ekr h"><div>No</div><div>품명</div><div>규격</div><div>단위</div><div>규격단가</div><div>단위단가</div><div>기준수량</div><div>금액</div><div>비고</div></div>${rows}<div class="ekr ek9"><div class="trw tt"><span>합 계</span><b id="esT0"></b><small>부가가치세 별도</small></div></div></div>
@@ -657,12 +657,12 @@ function esHTMLD0(){
  const info=`<div class="epi2"><div class="epc"><div class="epct">공급<br>받는자</div><div class="epb">${row('수신',V[1])}${row('현장/공사명',V[3])}${row('견적일자',V[0])}${row('견적번호',qtLabel(E))}${row('유효기간',V[4])}${row('결제조건',V[5])}</div></div><div class="epc"><div class="epct">공급자</div><div class="epb">${row('상호',SP.n)}${row('대표자',SP.r)}${row('담당자',SP.m)}${row('연락처',SP.c)}${row('주소',SP.a)}</div></div></div>`;
  const RM={};R.forEach(r=>{RM[r.k]=r});
  const qpi=(k,f,dv)=>{const o=E.o[k]||{},v=fm(o[f]!==undefined?o[f]:dv);return `<input class="r" data-f="${f}" inputmode="decimal" value="${esc(v==null||(f=='p'&&String(v)=='0')?'':v)}" oninput="esO('${k}','${f}',this.value)">`};
- const sp=esGroups().map(g=>(g.sn?`<div class="eptr mg sgh"><span>${esc(g.sn)}</span></div>`:'')+g.L.map(x=>{const p=P(x.c.n)||{},e=ev(x.c,p),a=x.r[0],t=x.r[1],u=UN(p),Ac=+x.c.area||g.A,uu=u=='kg'?'kg':'L';
+ const sp=esGroups().map((g,gi)=>(g.sn?`<div class="eptr mg sgh"><span>${esc(g.sn)}</span></div>`:'')+g.L.map(x=>{const p=P(x.c.n)||{},e=ev(x.c,p),a=x.r[0],t=x.r[1],u=UN(p),Ac=+x.c.area||g.A,uu=u=='kg'?'kg':'L';
   const k=g.k+x.i,kt=g.kt+x.i,r1=RM[k]||{},r2=RM[kt]||{},sm=a.amt,pu=(+x.c.price||0)>0;
   const th=a.nc||!(Ac>0)?'-':F(a.th*Ac,1),ac=a.nc||!(Ac>0)?'-':F(a.ac*Ac,1);
-  let h=`<div class="eptr mg ei" data-k="${k}" data-pk="${a.pk||0}" data-ac="${a.nc?0:(+a.ac||0)}"><span>${g.k=='s'?'S':''}${g.k=='s'?syK(x.i)+1:x.i+1}차${x.lab?`<small>${esc(x.lab)}</small>`:''}</span><span class="l">${esc(x.c.n)}</span><span class="sz">${esc(r1.s||'-')}</span><span>${Ac>0?F(Ac):'-'}</span><span>${e.dft?F(e.dft):'-'}</span><span>${e.svr?F(e.svr):'-'}</span><span>${t&&+e.tr>0?F(+(+e.tr).toFixed(1)):'-'}</span><span class="th">${a.nc?'-':F(a.th)}</span><span class="th ac">${a.nc?'-':F(a.ac)}</span><span class="th sq">${th}</span><span class="th sq ac">${ac}</span><span>${qpi(k,'q',r1.q)}</span><span class="lp"></span><span>${qpi(k,'p',r1.p)}</span><span class="sqp"></span><span class="am"></span></div>`;
-  if(t){const tn=tnClean(p.tn||'희석제');h+=`<div class="eptr mg ei tnr" data-k="${kt}" data-pk="${t.pk||0}" data-ac="${+t.ac||0}"><span>└</span><span class="l">${esc(tn)}</span><span class="sz">${esc(r2.s||'-')}</span><span>-</span><span>-</span><span>-</span><span>${+e.tr>0?F(+(+e.tr).toFixed(1)):'-'}</span><span class="th">${F(t.th,3)}</span><span class="th ac">${F(t.ac,3)}</span><span class="th sq">${Ac>0?F(t.th*Ac,1):'-'}</span><span class="th sq ac">${Ac>0?F(t.ac*Ac,1):'-'}</span><span>${qpi(kt,'q',r2.q)}</span><span class="lp"></span><span>${qpi(kt,'p',r2.p)}</span><span class="sqp"></span><span class="am"></span></div>`}
-  return h}).join('')).join('');
+  let h=`<div class="eptr mg ei" data-g="${gi}" data-k="${k}" data-pk="${a.pk||0}" data-ac="${a.nc?0:(+a.ac||0)}"><span>${g.k=='s'?'S':''}${g.k=='s'?syK(x.i)+1:x.i+1}차${x.lab?`<small>${esc(x.lab)}</small>`:''}</span><span class="l">${esc(x.c.n)}</span><span class="sz">${esc(r1.s||'-')}</span><span>${Ac>0?F(Ac):'-'}</span><span>${e.dft?F(e.dft):'-'}</span><span>${e.svr?F(e.svr):'-'}</span><span>${t&&+e.tr>0?F(+(+e.tr).toFixed(1)):'-'}</span><span class="th">${a.nc?'-':F(a.th)}</span><span class="th ac">${a.nc?'-':F(a.ac)}</span><span class="th sq">${th}</span><span class="th sq ac">${ac}</span><span>${qpi(k,'q',r1.q)}</span><span class="lp"></span><span>${qpi(k,'p',r1.p)}</span><span class="sqp"></span><span class="am"></span></div>`;
+  if(t){const tn=tnClean(p.tn||'희석제');h+=`<div class="eptr mg ei tnr" data-g="${gi}" data-k="${kt}" data-pk="${t.pk||0}" data-ac="${+t.ac||0}"><span>└</span><span class="l">${esc(tn)}</span><span class="sz">${esc(r2.s||'-')}</span><span>-</span><span>-</span><span>-</span><span>${+e.tr>0?F(+(+e.tr).toFixed(1)):'-'}</span><span class="th">${F(t.th,3)}</span><span class="th ac">${F(t.ac,3)}</span><span class="th sq">${Ac>0?F(t.th*Ac,1):'-'}</span><span class="th sq ac">${Ac>0?F(t.ac*Ac,1):'-'}</span><span>${qpi(kt,'q',r2.q)}</span><span class="lp"></span><span>${qpi(kt,'p',r2.p)}</span><span class="sqp"></span><span class="am"></span></div>`}
+  return h}).join('')+(g.L.length?`<div class="eptr mg esub"><span>소 계${g.sn?' · '+esc(g.sn):''}</span><b data-sub="${gi}"></b></div>`:'')).join('');
  let no=0,prev=null,psn=null;
  const ar='';
  const xr=E.x.map((x,j)=>{no++;return `<div class="ei etr gs" data-k="x${j}"><div class="l"><input value="${esc(x.n)}" placeholder="품명" oninput="esX(${j},'n',this.value)"></div><div class="ea"></div><div><input value="${esc(x.s)}" placeholder="규격" oninput="esX(${j},'s',this.value)"></div><div><input class="r" data-f="q" inputmode="decimal" value="${esc(fm(x.q))}" oninput="esX(${j},'q',this.value)"></div><div><input class="r" data-f="p" inputmode="decimal" value="${esc(fm(x.p))}" oninput="esX(${j},'p',this.value)"></div><div class="am"></div></div>`}).join('');
@@ -681,12 +681,43 @@ function esAdd(){esS().x.push({n:'',s:'',q:'1',p:''});sv();esRe()}
 function esDel(j){esS().x.splice(j,1);sv();esRe()}
 /* v593p35: 일위대가표 견적 세부 — L(kg)당 단가 = 규격단가÷포장량, ㎡당 단가 = L당 단가×실제 소요량 */
 function esUp2(tr,p){const pk=+tr.dataset.pk||0,ac=+tr.dataset.ac||0,l=tr.querySelector('.lp'),s=tr.querySelector('.sqp');if(!l&&!s)return;const v=pk>0&&p>0?p/pk:0,w=v*ac;if(l)l.textContent=v?F(Math.round(v),0):'';if(s)s.textContent=v&&ac>0?F(w<100?+w.toFixed(1):Math.round(w),w<100?1:0):''}
-function esSum(){const R=$('#es');if(!R)return;const g=e=>parseFloat(String(e.value).replace(/,/g,''))||0;let s=0;R.querySelectorAll('.ei[data-k]').forEach(tr=>{const q=g(tr.querySelector('input[data-f=q]')),p=g(tr.querySelector('input[data-f=p]')),a=Math.round(q*p);s+=a;tr.querySelector('.am').textContent=F(a,0);const u=tr.querySelector('.up'),pk=+tr.dataset.pk||0;if(u)u.textContent=pk>0&&p?F(Math.round(p/pk),0):'';esUp2(tr,p)});const v=Math.round(s*.1);$('#esS').textContent=F(s,0);$('#esV').textContent=F(v,0);$('#esT').textContent=F(s+v,0);const t0=R.querySelector('#esT0');if(t0)t0.textContent=F(s,0)}
+function esSubs(root){root.querySelectorAll('[data-sub]').forEach(b=>{const g=e=>parseFloat(String(e&&e.value).replace(/,/g,''))||0,box=b.closest('.esh')||root;let s=0;box.querySelectorAll('.ei[data-g="'+b.dataset.sub+'"]').forEach(tr=>s+=Math.round(g(tr.querySelector('input[data-f=q]'))*g(tr.querySelector('input[data-f=p]'))));b.textContent=F(s,0)})}
+/* A4 쪽 나누기: 제목·표 머리글은 쪽마다 반복 */
+function esPaginate(el){if(!el||!el.classList||el.classList.contains('espaged'))return el;
+ const land=el.classList.contains('land'),W=esDW(el),H=land?794:1123,par=el.parentNode,nxt=el.nextSibling,z=el.style.zoom,host=document.createElement('div');
+ host.style.cssText='position:fixed;left:-12000px;top:0;width:'+W+'px';document.body.append(host);host.append(el);el.style.zoom=1;
+ try{const cs=getComputedStyle(el),pad=[cs.paddingTop,cs.paddingRight,cs.paddingBottom,cs.paddingLeft],room=H-parseFloat(pad[0])-parseFloat(pad[2])-6;
+  const kids=[...el.children],title=kids.find(k=>k.classList.contains('eph')),isT=k=>k.classList.contains('ekt')||k.classList.contains('etb'),rest=kids.filter(k=>k!==title),last=rest.reduce((a,k,i)=>isT(k)?i:a,-1);
+  const items=[];for(let i=0;i<=last;i++){const k=rest[i];if(k.classList.contains('ept')&&rest[i+1]&&isT(rest[i+1])){items.push({t:rest[++i],pre:k})}else if(isT(k))items.push({t:k});else items.push({b:k})}
+  kids.forEach(k=>k.remove());
+  const tail=rest.slice(last+1);if(tail.length){const d=document.createElement('div');d.className='estail';d.append(...tail);items.push({b:d})}
+  el.classList.add('espaged');let body,n=0;
+  const rp=x=>{const c=x.cloneNode(true);c.classList.add('esrp');return c};
+  const page=()=>{const pg=document.createElement('div');pg.className='espg';pg.style.padding=pad.join(' ');pg.style.height=H+'px';body=document.createElement('div');body.className='espb';pg.append(body);el.append(pg);if(title)body.append(n?rp(title):title);n++};
+  const over=()=>body.offsetHeight>room,base=title?1:0;page();
+  items.forEach(it=>{if(it.b){body.append(it.b);const em=[...body.querySelectorAll('.em')];while(over()&&em.length)em.pop().remove();if(over()&&body.children.length>base+1){it.b.remove();page();body.append(it.b)}return}
+   const all=[...it.t.children],head=all.filter(r=>r.classList.contains('h')),rows=all.filter(r=>!r.classList.contains('h'));let wrap=null,pre=null,first=true;
+   const open=()=>{if(wrap)return;if(it.pre){pre=first?it.pre:rp(it.pre);body.append(pre)}wrap=it.t.cloneNode(false);head.forEach(h=>wrap.append(first?h:rp(h)));body.append(wrap);first=false};
+   for(const row of rows){open();wrap.append(row);if(!over())continue;
+    if(row.classList.contains('em')){row.remove();continue}
+    if(row.classList.contains('ek9')){const em=[...wrap.querySelectorAll('.em')];while(over()&&em.length)em.pop().remove();if(!over())continue}
+    const data=()=>[...wrap.children].filter(r=>!r.classList.contains('h')),carry=[row];row.remove();
+    const prev=()=>data()[data().length-1];
+    if((row.classList.contains('esub')||row.classList.contains('ek9'))&&prev()){const p=prev();p.remove();carry.unshift(p);if(p.classList.contains('esub')&&prev()){const q=prev();q.remove();carry.unshift(q)}}
+    if(prev()&&prev().classList.contains('sgh')){const p=prev();p.remove();carry.unshift(p)}
+    const empty=!data().length;
+    if(empty&&body.children.length<=base+(pre?2:1)){wrap.append(...carry);continue}
+    if(empty){wrap.remove();if(pre){pre.remove();if(pre===it.pre)first=true}if(!pre||pre===it.pre)first=true}
+    page();wrap=null;pre=null;open();wrap.append(...carry)}
+   if(!rows.length)open()})}
+ finally{el.style.zoom=z;if(par)par.insertBefore(el,nxt);else el.remove();host.remove()}
+ return el}
+function esSum(){const R=$('#es');if(!R)return;esSubs(R);const g=e=>parseFloat(String(e.value).replace(/,/g,''))||0;let s=0;R.querySelectorAll('.ei[data-k]').forEach(tr=>{const q=g(tr.querySelector('input[data-f=q]')),p=g(tr.querySelector('input[data-f=p]')),a=Math.round(q*p);s+=a;tr.querySelector('.am').textContent=F(a,0);const u=tr.querySelector('.up'),pk=+tr.dataset.pk||0;if(u)u.textContent=pk>0&&p?F(Math.round(p/pk),0):'';esUp2(tr,p)});const v=Math.round(s*.1);$('#esS').textContent=F(s,0);$('#esV').textContent=F(v,0);$('#esT').textContent=F(s+v,0);const t0=R.querySelector('#esT0');if(t0)t0.textContent=F(s,0)}
 function esDW(el){return el&&el.classList&&el.classList.contains('land')?1123:794}
 function esZoomSet(el,w){if(!el||!el.style)return;const f=Math.min(1,(innerWidth-16)/(w||esDW(el)));el.style.zoom=f*(window.ESZ||1)}
 function esZ(d){const z=d===0?1:Math.max(.5,Math.min(3,+(((window.ESZ||1)+d).toFixed(2))));window.ESZ=z;const w=$('#es .rpw');if(w&&w.firstChild)esZoomSet(w.firstChild);const q=$('#qv .qvp .esh');if(q)esZoomSet(q);document.querySelectorAll('.zpc').forEach(b=>b.textContent=Math.round(z*100)+'%')}
 function esPinch(w){if(!w||w._pz)return;w._pz=1;let d0=0,z0=1;w.addEventListener('touchstart',e=>{if(e.touches.length==2){d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);z0=window.ESZ||1}},{passive:true});w.addEventListener('touchmove',e=>{if(e.touches.length==2&&d0){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);window.ESZ=Math.max(.5,Math.min(3,+(z0*d/d0).toFixed(2)));esZ(0.0001)}},{passive:false});w.addEventListener('touchend',e=>{if(e.touches.length<2)d0=0},{passive:true})}
-function esRe(){const w=$('#es .rpw');if(!w)return;w.innerHTML=window.ESRP?esHTMLD():esHTML();esZoomSet(w.firstChild);esSf(esSum,0);esSf(esFsum,0)}
+function esRe(){const w=$('#es .rpw');if(!w)return;w.innerHTML=window.ESRP?esHTMLD():esHTML();esZoomSet(w.firstChild);esSf(esSum,0);esSf(()=>esPaginate(w.firstChild),0);esSf(esFsum,0)}
 function rcFit(){document.querySelectorAll('#rs .rcs b').forEach(b=>{const n=b.textContent.length;b.style.fontSize=n>20?'10px':n>16?'11px':n>13?'12px':n>10?'13.5px':''})}
 function ccTg(i,el,ev){return;if(ev&&ev.target.closest&&ev.target.closest('label,input'))return;const cd=el.closest('.ccard');if(!cd)return;const m=cd.classList.toggle('cmin');if(S.coats[i])S.coats[i].cm=m?1:0;sv()}
 function esReset(){ask('견적서에 입력한 내용을 모두 지울까요?<br><small>수량·단가 수정, 추가 항목, 공급자·수신 입력칸이 초기화됩니다</small>',()=>{S.es={};window.ESED=undefined;esDef();sv();esFre();esRe();tt('견적서를 초기화했습니다')})}
@@ -740,16 +771,17 @@ async function esCv(se){await ldp();const src=se||$('#es .esh');const W0=esDW(sr
  const oi=[...src.querySelectorAll('input,textarea')],ci=[...el.querySelectorAll('input,textarea')];
  ci.forEach((x,i)=>{const d=document.createElement('div');d.textContent=oi[i].value;d.className='ev '+x.className;x.replaceWith(d)});
  box.append(el);document.body.append(box);await new Promise(r=>setTimeout(r,150));
- try{const sc=Math.min(1.6,Math.sqrt(8e6/(W0*Math.max(1,el.offsetHeight))));const c=await html2canvas(el,{scale:sc,backgroundColor:'#fff',windowWidth:W0,scrollX:0,scrollY:0});c.land=W0>800;return c}finally{box.remove()}}
-function esFitPdfN(cvs,J){let pdf;cvs.forEach(cv=>{const L=cv.land!==undefined?cv.land:window.LASTLAND,W=L?297:210,H=L?210:297,o=L?'landscape':'portrait';if(!pdf)pdf=new J({unit:'mm',format:'a4',orientation:o});else pdf.addPage('a4',o);const k=Math.min(W/cv.width,H/cv.height),w=cv.width*k,h=cv.height*k;pdf.addImage(cv.toDataURL('image/jpeg',.85),'JPEG',(W-w)/2,0,w,h,undefined,'FAST')});return pdf}
+ try{const np=el.querySelectorAll('.espg').length||1,sc=Math.min(1.6,Math.sqrt((np>1?16e6:8e6)/(W0*Math.max(1,el.offsetHeight))));const c=await html2canvas(el,{scale:sc,backgroundColor:'#fff',windowWidth:W0,scrollX:0,scrollY:0});c.land=W0>800;c.pages=np;return c}finally{box.remove()}}
+function esSlice(cv){const n=cv.pages||1;if(n<2)return [cv];const h=cv.height/n;return Array.from({length:n},(_,i)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=Math.round(h);c.getContext('2d').drawImage(cv,0,i*h,cv.width,h,0,0,cv.width,c.height);c.land=cv.land;return c})}
+function esFitPdfN(cvs,J){let pdf;cvs=cvs.flatMap(esSlice);cvs.forEach(cv=>{const L=cv.land!==undefined?cv.land:window.LASTLAND,W=L?297:210,H=L?210:297,o=L?'landscape':'portrait';if(!pdf)pdf=new J({unit:'mm',format:'a4',orientation:o});else pdf.addPage('a4',o);const k=Math.min(W/cv.width,H/cv.height),w=cv.width*k,h=cv.height*k;pdf.addImage(cv.toDataURL('image/jpeg',.85),'JPEG',(W-w)/2,0,w,h,undefined,'FAST')});return pdf}
 function esFitPdf(cv,J){return esFitPdfN([cv],J)}
-function esFillEl(el){const g=e=>parseFloat(String(e&&e.value).replace(/,/g,''))||0;let sum=0;el.querySelectorAll('.ei[data-k]').forEach(tr=>{const q=g(tr.querySelector('input[data-f=q]')),pr=g(tr.querySelector('input[data-f=p]')),am=Math.round(q*pr);sum+=am;const c=tr.querySelector('.am');if(c)c.textContent=F(am,0);const u=tr.querySelector('.up'),pk=+tr.dataset.pk||0;if(u)u.textContent=pk>0&&pr?F(Math.round(pr/pk),0):'';esUp2(tr,pr)});const v=Math.round(sum*.1),set=(i,x)=>{const e=el.querySelector('#'+i);if(e){e.textContent=F(x,0);e.removeAttribute('id')}};set('esT0',sum);set('esS',sum);set('esV',v);set('esT',sum+v)}
-function esDocEl(k){const d=document.createElement('div');d.innerHTML=k=='d'?esHTMLD():esHTML();const el=d.firstElementChild;esFillEl(el);return el}
+function esFillEl(el){const g=e=>parseFloat(String(e&&e.value).replace(/,/g,''))||0;let sum=0;el.querySelectorAll('.ei[data-k]').forEach(tr=>{const q=g(tr.querySelector('input[data-f=q]')),pr=g(tr.querySelector('input[data-f=p]')),am=Math.round(q*pr);sum+=am;const c=tr.querySelector('.am');if(c)c.textContent=F(am,0);const u=tr.querySelector('.up'),pk=+tr.dataset.pk||0;if(u)u.textContent=pk>0&&pr?F(Math.round(pr/pk),0):'';esUp2(tr,pr)});const v=Math.round(sum*.1),set=(i,x)=>{const e=el.querySelector('#'+i);if(e){e.textContent=F(x,0);e.removeAttribute('id')}};esSubs(el);set('esT0',sum);set('esS',sum);set('esV',v);set('esT',sum+v)}
+function esDocEl(k){const d=document.createElement('div');d.innerHTML=k=='d'?esHTMLD():esHTML();const el=d.firstElementChild;esFillEl(el);return esPaginate(el)}
 async function esPdf(){try{const cv=await esCv();await ldj();const pdf=esFitPdf(cv,window.jspdf.jsPDF);
  const nm='견적서_'+new Date().toISOString().slice(0,10)+'.pdf';dl(pdf.output('blob'),nm);qtCommit('PDF');tt('PDF를 저장했습니다<br><small>'+nm+'</small>')}catch(x){tt('PDF 생성에 실패했습니다<br>온라인 연결을 확인하거나 이미지로 저장하세요')}}
 function pqFit1(){document.querySelectorAll('#v4 .pqk span').forEach(s=>{let f=12;s.style.fontSize=f+'px';while(s.scrollWidth>s.clientWidth+1&&f>7){f-=.5;s.style.fontSize=f+'px'}})}
 {const _t=tpRender;tpRender=function(){_t.apply(this,arguments);pqFit1()}}addEventListener('resize',()=>{try{pqFit1()}catch(e){}});
-async function esPrint(){try{const cv=await esCv(),bl=await new Promise(ok=>cv.toBlob(ok,'image/png'));prnBlob(bl,'견적서.png');qtCommit('인쇄')}catch(x){tt('인쇄 준비에 실패했습니다<br>온라인 연결을 확인하거나 PDF·이미지로 저장하세요')}}
+async function esPrint(){try{const cv=await esCv(),bl=await new Promise(ok=>cv.toBlob(ok,'image/png'));prnBlob(bl,'견적서.png',cv.pages);qtCommit('인쇄')}catch(x){tt('인쇄 준비에 실패했습니다<br>온라인 연결을 확인하거나 PDF·이미지로 저장하세요')}}
 async function rpImg(){const src=$('#rp .a4'),bt=$('#rpb');bt.textContent='만드는 중…';let box;try{await ldp();
 box=document.createElement('div');box.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1';
 const el=src.cloneNode(true);el.style.cssText='zoom:1;width:794px;min-width:794px;max-width:794px;flex:none;box-shadow:none;margin:0';box.append(el);document.body.append(box);
@@ -2406,7 +2438,7 @@ async function qvAct(id,kind){
  const r=qhFind(id),el=document.querySelector('#qv .qvp .esh');if(!r||!el)return;
  try{const cv=await esCv(el),base='견적서_'+r.no+'_VER'+r.ver;
   if(kind=='pdf'){await ldj();const pdf=esFitPdf(cv,window.jspdf.jsPDF);dl(pdf.output('blob'),base+'.pdf');qvAdd(id,'PDF');tt('PDF를 저장했습니다<br><small>'+esc(base)+'.pdf</small>')}
-  else{const bl=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(kind=='print'){prnBlob(bl,base+'.png');qvAdd(id,'인쇄')}else{await shareBlob(bl,base+'.png');qvAdd(id,'이미지')}}
+  else{const bl=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(kind=='print'){prnBlob(bl,base+'.png',cv.pages);qvAdd(id,'인쇄')}else{await shareBlob(bl,base+'.png');qvAdd(id,'이미지')}}
  }catch(x){tt('처리에 실패했습니다<br>온라인 연결을 확인해 주세요')}}
 if(typeof X==='function')X([['견적 발송 내역','Quotation Sent History'],['발송 내역','Sent history'],['견적번호 · 수신 · 현장명 검색','Search no. · recipient · site'],['발송 내역이 없습니다','No sent history'],['견적서를 생성·PDF 저장·인쇄하면 자동으로 기록됩니다','Recorded automatically when you generate, save as PDF or print'],['보기','View'],['수정 발송','Edit & resend'],['전체 삭제','Delete all'],['이미 발송한 견적입니다 · 마지막 ','Already sent · last '],['발송할 때 견적번호가 확정됩니다 · 수정해서 다시 보내면 VER 2, VER 3로 구분됩니다','The number is fixed when sent · resending an edited quote is tracked as VER 2, VER 3'],['발송 내역에 저장했습니다','Saved to sent history'],['발송 내역을 삭제할까요?','Delete this sent record?'],['삭제하면 되돌릴 수 없습니다','This cannot be undone'],['이 견적을 불러와 수정합니다.','Load this quotation to edit it.']]);
 
@@ -2423,8 +2455,9 @@ const pqN=v=>parseFloat(String(v==null?'':v).replace(/,/g,''))||0;
 function repText(el){
  const c=el.cloneNode(true);c.querySelectorAll('input,textarea').forEach(x=>{const d=document.createElement('span');d.textContent=x.value||'';x.replaceWith(d)});
  const t=n=>[...n.childNodes].map(x=>x.textContent||'').join(' ').replace(/\s+/g,' ').trim(),L=[];
- c.querySelectorAll('.epct,.epr,.ept,.ettl,.eptr:not(.h):not(.none),.etr:not(.h):not(.none),.ekr.ei,.eptot .trw,.epn').forEach(n=>{
-  const k=n.className||'';
+ c.querySelectorAll('.epct,.epr,.ept,.ettl,.eptr:not(.h):not(.none),.etr:not(.h):not(.none),.ekr.ei,.ekr.esub,.eptot .trw,.epn').forEach(n=>{
+  const k=n.className||'';if(n.closest('.esrp'))return;
+  if(/\bekr esub\b/.test(k)){L.push(t(n.querySelector('span'))+': '+t(n.querySelector('b'))+'원');return}
   if(/\bepct\b/.test(k))L.push('','['+t(n)+']');
   else if(/\bepr\b/.test(k)){const a=n.querySelector('span'),b=n.querySelector('b');if(a&&b&&t(b)&&t(b)!='-')L.push(t(a)+': '+t(b))}
   else if(/\bept\b/.test(k))L.push('','■ '+t(n));
@@ -2454,7 +2487,7 @@ function shUni(o){
  const C={},st=m=>{const s=document.getElementById('shs');if(s)s.textContent=m};
  const cv=async()=>{if(C.cv)return C.cv;st('보고서를 만드는 중…');C.cv=await esCv(o.el());return C.cv};
  const cv2=async()=>{if(C.cv2)return C.cv2;C.cv2=await esCv(o.el2());return C.cv2};
- const blob=async f=>{if(C[f])return C[f];const c=await cv();if(f=='image'){C.image=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));if(o.el2){const c2=await cv2();C.image2=await new Promise(ok=>c2.toBlob(ok,'image/jpeg',.88))}}else{const cs=o.el2?[c,await cv2()]:[c];await ldj();C.pdf=esFitPdfN(cs,window.jspdf.jsPDF).output('blob');C.pages=cs.length}return C[f]};
+ const blob=async f=>{if(C[f])return C[f];const c=await cv();if(f=='image'){C.image=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));if(o.el2){const c2=await cv2();C.image2=await new Promise(ok=>c2.toBlob(ok,'image/jpeg',.88))}}else{const cs=o.el2?[c,await cv2()]:[c];await ldj();C.pdf=esFitPdfN(cs,window.jspdf.jsPDF).output('blob');C.pages=cs.reduce((a,x)=>a+(x.pages||1),0)}return C[f]};
  const ext={image:'jpg',pdf:'pdf'},lab={image:'이미지',text:'텍스트',pdf:'PDF'};
  const done=()=>{if(o.commit)try{o.commit(lab[fmt])}catch(x){}};
  const sec=document.getElementById('shsec'),pv=document.getElementById('shp');
@@ -2467,7 +2500,7 @@ function shUni(o){
    btn('메일',()=>{done();location.href='mailto:?subject='+encodeURIComponent(o.title)+'&body='+encodeURIComponent(text)});btn('문자',()=>{done();location.href='sms:?&body='+encodeURIComponent(text)});btn('복사',copyText)}
   else{pv.innerHTML='<div class="shw0">준비 중…</div>';
    btn('저장',async()=>{try{const b=await blob(fmt);if(o.el2&&fmt=='image'){dl(b,o.name+'_견적서.jpg');dl(C.image2,o.name+'_일위대가표.jpg')}else dl(b,o.name+'.'+ext[fmt]);done();tt((fmt=='pdf'?'PDF':'이미지')+'를 저장했습니다<br><small>'+esc(o.name+'.'+ext[fmt])+'</small>')}catch(x){tt('만들지 못했습니다<br>온라인 연결을 확인하거나 텍스트로 보내세요')}});
-   btn('인쇄',async()=>{try{prnBlob(await blob(fmt),o.name+'.'+ext[fmt]);done()}catch(x){tt('인쇄 준비에 실패했습니다')}});
+   btn('인쇄',async()=>{try{const pb=await blob(fmt);prnBlob(pb,o.name+'.'+ext[fmt],fmt=='image'&&C.cv?C.cv.pages:1);done()}catch(x){tt('인쇄 준비에 실패했습니다')}});
    if(fmt=='image')btn('복사',async()=>{try{if(navigator.clipboard&&window.ClipboardItem){await blob('image');const b=await new Promise(ok=>C.cv.toBlob(ok,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);done();tt('이미지를 복사했습니다<br>붙여넣기 하세요')}else{dl(await blob('image'),o.name+'.jpg');tt('이 기기는 이미지 복사를 지원하지 않아 저장했습니다')}}catch(x){tt('이미지 복사에 실패했습니다')}});
    const f=fmt;try{const c=await cv();if(fmt!=f||!document.getElementById('shp'))return;pv.innerHTML='';const im=document.createElement('img');im.src=(()=>{const k=Math.min(1,900/c.width),t=document.createElement('canvas');t.width=Math.max(1,Math.round(c.width*k));t.height=Math.max(1,Math.round(c.height*k));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.6)})();im.style.cssText='width:100%;display:block;border-radius:8px';pv.append(im);if(o.el2){const c2=await cv2();if(fmt!=f||!document.getElementById('shp'))return;const t2=document.createElement('canvas'),k2=Math.min(1,900/c2.width);t2.width=Math.max(1,Math.round(c2.width*k2));t2.height=Math.max(1,Math.round(c2.height*k2));t2.getContext('2d').drawImage(c2,0,0,t2.width,t2.height);const i2=document.createElement('img');i2.src=t2.toDataURL('image/jpeg',.6);i2.style.cssText='width:100%;display:block;border-radius:8px;margin-top:8px';pv.append(i2)}
     if(f=='pdf'){await blob('pdf');st('A4 PDF '+C.pages+'쪽으로 보냅니다')}else st('이미지로 보냅니다')}catch(x){pv.innerHTML='<div class="shw0">미리보기를 만들지 못했습니다</div>';st('이미지·PDF를 만들지 못했습니다 (온라인 연결 필요) · 텍스트로 보내세요')}}};
@@ -2489,14 +2522,14 @@ function shQEl(){
  let sum=0;el.querySelectorAll('.ei[data-k]').forEach(tr=>{const g=e=>parseFloat(String(e&&e.value).replace(/,/g,''))||0,am=Math.round(g(tr.querySelector('input[data-f=q]'))*g(tr.querySelector('input[data-f=p]')));sum+=am;const c=tr.querySelector('.am');if(c)c.textContent=F(am,0);esUp2(tr,g(tr.querySelector('input[data-f=p]')))});
  const v=Math.round(sum*.1),q=x=>el.querySelector(x);if(q('#esS'))q('#esS').textContent=F(sum,0);if(q('#esV'))q('#esV').textContent=F(v,0);if(q('#esT'))q('#esT').textContent=F(sum+v,0);
  ['esS','esV','esT'].forEach(x=>{const e=q('#'+x);if(e)e.removeAttribute('id')});
- el.style.zoom='1';return el}
+ el.style.zoom='1';esSubs(el);return esPaginate(el)}
 function shQuote(){const E=esS();E.pq=1;E.sy=0;E.hid=E.hid||{};Object.keys(E.hid).forEach(x=>{if(x[0]=='c')delete E.hid[x]});sv();window.ESRP=0;est()}
 function shr(){if(!S.coats.some(c=>calc(c)))return tt('공유할 결과가 없습니다<br>제품을 선택하고 값을 입력하세요');
  shUni({title:'일위대가표',name:'일위대가표_'+shToday(),text:()=>repText(shQEl()).replace(/^견적서/,'일위대가표'),el:()=>shQEl(),extra:[['견적 생성',()=>shQuote()]]})}
 function syEsEl(sel){
  esDef();const E=esS(),keep={sy:E.sy,pq:E.pq,syg:E.syg,hid:E.hid};let html='';
  try{E.sy=1;E.pq=0;E.syg=sel.slice();E.hid={};html=esHTML()}finally{E.sy=keep.sy;E.pq=keep.pq;E.syg=keep.syg;E.hid=keep.hid}
- const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild}
+ const d=document.createElement('div');d.innerHTML=html;const el=d.firstElementChild;esFillEl(el);return esPaginate(el)}
 function syReportEl(sel){return syEsEl(Array.isArray(sel)&&sel.length?sel:syGr().map((g,k)=>k))}
 function syDoShare(sel){const t=syText(sel);if(!t)return tt('공유할 결과가 없습니다<br>시스템을 선택하고 값을 입력하세요');
  const G=syGr(),nm=sel.length==1&&G[sel[0]]?G[sel[0]].name.replace(/[\\/:*?"<>|\s]+/g,''):'';
