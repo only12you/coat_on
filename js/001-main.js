@@ -2481,14 +2481,14 @@ function shUni(o){
  if(!text&&!o.el)return tt('공유할 내용이 없습니다');
  let e=document.getElementById('sh');if(e)e.remove();
  e=document.createElement('div');e.id='sh';e.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center';e.onclick=ev=>{if(ev.target===e)e.remove()};
- e.innerHTML=`<div class="shb"><div class="shh"><b>${o.title}</b><button id="shx" class="shx" aria-label="닫기">✕</button></div><div class="shtab sh3t"><button data-f="text">텍스트</button><button data-f="image">이미지</button><button data-f="pdf">PDF</button></div><div id="shp" class="shp"></div><div id="shs" class="hint" style="min-height:18px;margin:0 0 8px"></div><div class="shrow"><button id="shgo" class="ok shw">공유</button><div id="shsec" class="sh3"></div></div>${(o.extra||[]).map((x,i)=>`<button class="nv shw" data-x="${i}">${x[0]}</button>`).join('')}</div>`;
- document.body.append(e);
+ e.innerHTML=`<div class="shb"><div class="shh"><b>${o.title}</b><button id="shx" class="shx" aria-label="닫기">✕</button></div><div class="shtab sh3t"><button data-f="text">텍스트</button><button data-f="image">이미지</button><button data-f="pdf">PDF</button>${o.xlsx?'<button data-f="xlsx">엑셀</button>':''}</div><div id="shp" class="shp"></div><div id="shs" class="hint" style="min-height:18px;margin:0 0 8px"></div><div class="shrow"><button id="shgo" class="ok shw">공유</button><div id="shsec" class="sh3"></div></div>${(o.extra||[]).map((x,i)=>`<button class="nv shw" data-x="${i}">${x[0]}</button>`).join('')}</div>`;
+ document.body.append(e);if(o.xlsx)e.querySelector('.shtab').style.gridTemplateColumns='repeat(4,1fr)';
  let fmt='text';
  const C={},st=m=>{const s=document.getElementById('shs');if(s)s.textContent=m};
  const cv=async()=>{if(C.cv)return C.cv;st('보고서를 만드는 중…');C.cv=await esCv(o.el());return C.cv};
  const cv2=async()=>{if(C.cv2)return C.cv2;C.cv2=await esCv(o.el2());return C.cv2};
  const blob=async f=>{if(C[f])return C[f];const c=await cv();if(f=='image'){C.image=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));if(o.el2){const c2=await cv2();C.image2=await new Promise(ok=>c2.toBlob(ok,'image/jpeg',.88))}}else{const cs=o.el2?[c,await cv2()]:[c];await ldj();C.pdf=esFitPdfN(cs,window.jspdf.jsPDF).output('blob');C.pages=cs.reduce((a,x)=>a+(x.pages||1),0)}return C[f]};
- const ext={image:'jpg',pdf:'pdf'},lab={image:'이미지',text:'텍스트',pdf:'PDF'};
+ const ext={image:'jpg',pdf:'pdf',xlsx:'xlsx'},lab={image:'이미지',text:'텍스트',pdf:'PDF',xlsx:'엑셀'};
  const done=()=>{if(o.commit)try{o.commit(lab[fmt])}catch(x){}};
  const sec=document.getElementById('shsec'),pv=document.getElementById('shp');
  const btn=(t,fn,cls)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;sec.append(b)};
@@ -2498,6 +2498,8 @@ function shUni(o){
   sec.innerHTML='';
   if(fmt=='text'){pv.innerHTML='<pre style="margin:0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 system-ui,sans-serif"></pre>';pv.firstChild.textContent=text;st('텍스트로 보냅니다 (미리보기)');
    btn('메일',()=>{done();location.href='mailto:?subject='+encodeURIComponent(o.title)+'&body='+encodeURIComponent(text)});btn('문자',()=>{done();location.href='sms:?&body='+encodeURIComponent(text)});btn('복사',copyText)}
+  else if(fmt=='xlsx'){pv.innerHTML='<div class="shw0">엑셀 파일 (수식 포함)<br><small>시트: 견적서 · 일위대가표</small></div>';st('소요량 · 단가 · 수량(캔) · 물량이 수식으로 계산됩니다');
+   btn('저장',()=>{try{dl(o.xlsx(),o.name+'.xlsx');done();tt('엑셀을 저장했습니다<br><small>'+esc(o.name+'.xlsx')+'</small>')}catch(x){tt('엑셀을 만들지 못했습니다')}})}
   else{pv.innerHTML='<div class="shw0">준비 중…</div>';
    btn('저장',async()=>{try{const b=await blob(fmt);if(o.el2&&fmt=='image'){dl(b,o.name+'_견적서.jpg');dl(C.image2,o.name+'_일위대가표.jpg')}else dl(b,o.name+'.'+ext[fmt]);done();tt((fmt=='pdf'?'PDF':'이미지')+'를 저장했습니다<br><small>'+esc(o.name+'.'+ext[fmt])+'</small>')}catch(x){tt('만들지 못했습니다<br>온라인 연결을 확인하거나 텍스트로 보내세요')}});
    btn('인쇄',async()=>{try{const pb=await blob(fmt);prnBlob(pb,o.name+'.'+ext[fmt],fmt=='image'&&C.cv?C.cv.pages:1);done()}catch(x){tt('인쇄 준비에 실패했습니다')}});
@@ -2509,6 +2511,7 @@ function shUni(o){
  e.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{e.remove();o.extra[+b.dataset.x][1]()});
  document.getElementById('shgo').onclick=async()=>{
   if(fmt=='text'){if(navigator.share){try{await navigator.share({title:o.title,text});done()}catch(x){if(!(x&&x.name=='AbortError')){await copyText()}}}else{await copyText()}return}
+  if(fmt=='xlsx'){try{if(await shFile(o.xlsx(),o.name+'.xlsx',o.title))done()}catch(x){tt('엑셀을 만들지 못했습니다')}return}
   try{const b=await blob(fmt);if(o.el2&&fmt=='image'){const fs=[new File([b],o.name+'_견적서.jpg',{type:'image/jpeg'}),new File([C.image2],o.name+'_일위대가표.jpg',{type:'image/jpeg'})];if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,title:o.title});done()}else{dl(b,o.name+'_견적서.jpg');dl(C.image2,o.name+'_일위대가표.jpg');done()}}else if(await shFile(b,o.name+'.'+ext[fmt],o.title))done()}catch(x){tt('만들지 못했습니다<br>온라인 연결을 확인하거나 텍스트로 보내세요')}};
  render()}
 /* 보고서별 연결 */
@@ -2536,7 +2539,72 @@ function syDoShare(sel){const t=syText(sel);if(!t)return tt('공유할 결과가
  shUni({title:'도장 시스템 공유',name:'도장시스템_'+(nm?nm+'_':'')+shToday(),text:()=>repText(syEsEl(sel)),el:()=>syReportEl(sel)})}
 function syShare(){if(!SY.layers.some(l=>calc(l)))return tt('공유할 결과가 없습니다<br>시스템을 선택하고 값을 입력하세요');
  if(SY.groups.length>1)return syOutPick('share');syDoShare([0])}
-function esShare(){const E=esS();shUni({title:'견적서·일위대가표 생성',name:'견적서_'+(E.no||'')+'_VER'+qtVer(E.no),text:()=>[repText(esDocEl('f')),'',repText(esDocEl('d'))].join('\n'),el:()=>esDocEl('f'),el2:()=>esDocEl('d'),commit:k=>qtCommit(k)})}
+/* ===== 견적서 엑셀(.xlsx) — 수식 포함 ===== */
+function xlsxZip(files){const T=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0}),enc=new TextEncoder(),parts=[],cen=[];let off=0,csize=0;
+ const u=a=>{const b=[];for(const [v,n] of a)for(let i=0;i<n;i++)b.push((v>>>(8*i))&255);return new Uint8Array(b)};
+ for(const [name,text] of files){const nm=enc.encode(name),d=enc.encode(text);let c=0xFFFFFFFF;for(const x of d)c=T[(c^x)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+  const com=[[20,2],[0x0800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2]],lh=u([[0x04034b50,4],...com]),ch=u([[0x02014b50,4],[20,2],...com,[0,2],[0,2],[0,2],[0,4],[off,4]]);
+  parts.push(lh,nm,d);cen.push(ch,nm);off+=lh.length+nm.length+d.length;csize+=ch.length+nm.length}
+ return new Blob([...parts,...cen,u([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[csize,4],[off,4],[0,2]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function esXlsx(){
+ const E=esS(),R=esRows(),V=E.v,SP=E.sp||{},N=v=>parseFloat(String(v==null?'':v).replace(/,/g,''))||0,X=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const sheet=()=>({rows:[],merges:[],n:0}),COL='ABCDEFGHIJKLMNOPQRSTU';
+ const row=(S,cells,h)=>{S.rows.push({n:++S.n,cells,h});return S.n};
+ const c=(v,s,f)=>({v,s,f}),ov=(k,f,dv)=>{const o=E.o[k]||{};return o[f]!==undefined?[N(o[f]),true]:[N(dv),false]};
+ /* 일위대가표 시트 */
+ const D=sheet(),ref={},DS="'일위대가표'!";
+ row(D,[c('일 위 대 가 표',1)],30);D.merges.push('A1:U1');
+ row(D,[c('노란 칸(규격 · 면적 · DFT · SVR · 희석율 · Loss · 비중 · 단가)을 바꾸면 소요량 · 수량(캔) · 금액이 자동으로 계산됩니다',13)]);D.merges.push('A2:U2');
+ const dh=row(D,['사양','구분','제품명','규격','단위','면적(㎡)','DFT(㎛)','SVR(%)','희석율(%)','Loss(%)','비중','이론 소요량(/㎡)','실제 소요량(/㎡)','이론 물량','실제 물량','수량(캔·말)','L(kg)당 단가','규격 단가(원)','㎡당 단가','금액(원)','비고'].map(t=>c(t,2)),32);
+ const dsubs=[];
+ esGroups().forEach((g,gi)=>{const from=D.n+1;let sum=0;
+  g.L.forEach(x=>{const k=g.k+x.i,kt=g.kt+x.i,rm=R.find(r=>r.k==k)||{},rt=R.find(r=>r.k==kt),p=P(x.c.n)||{},e=ev(x.c,p)||{},a=x.r[0],t=x.r[1],u=UN(p),Ac=+x.c.area||g.A,sg=+p.sg||0,n=D.n+1,gu=g.k=='s'?(x.ord||''):od(x.i+1);
+   const money=(rn,key,pk,calcQ,dp,mq)=>{const [q,qm]=ov(key,'q',calcQ),[pr,]=ov(key,'p',dp),am=Math.round(q*pr);sum+=am;ref[key]={r:rn,q,p:pr,pk};
+     return [qm||mq==null?c(q,5):c(q,6,`IF(D${rn}>0,ROUNDUP(ROUND(O${rn}/D${rn},8),0),0)`),c(pk>0?pr/pk:0,6,`IF(N(D${rn})>0,R${rn}/D${rn},0)`),c(pr,5),mq==null?c('',3):c(pk>0?pr/pk*mq:0,9,`Q${rn}*M${rn}`),c(am,6,`ROUND(P${rn}*R${rn},0)`),c(qm?'수량 직접입력':'',3)]};
+   if(a.nc){row(D,[c(g.sn||'',3),c(gu,4),c(x.c.n,3),c(a.pk||'',8),c(u,4),...Array.from({length:10},()=>c('',3)),...money(n,k,a.pk,rm.q,x.c.price,null)]);return}
+   const fm=u=='kg'&&sg>0?sg:1,loss=+e.loss||0,tr=+e.tr||0,th=e.dft/(e.svr*10)*fm,ac=th/(1-loss/100),A=Ac>0?Ac:0;
+   row(D,[c(g.sn||'',3),c(gu+(x.lab?' '+x.lab:''),4),c(x.c.n,3),c(a.pk,8),c(u,4),c(A,5),c(+e.dft,8),c(+e.svr,8),c(tr,8),c(loss,8),c(sg||'',8),
+    c(th,7,`IF(AND(G${n}>0,H${n}>0),G${n}/(H${n}*10)*IF(AND(E${n}="kg",N(K${n})>0),K${n},1),0)`),c(ac,7,`IF(J${n}<100,L${n}/(1-J${n}/100),0)`),c(th*A,9,`F${n}*L${n}`),c(ac*A,9,`F${n}*M${n}`),...money(n,k,a.pk,rm.q,x.c.price,ac)]);
+   if(t){const m=D.n+1,tth=e.dft/(e.svr*10)*tr/100,tac=tth/(1-loss/100);
+    row(D,[c(g.sn||'',3),c('└ 희석제',4),c(tnClean(p.tn||'희석제'),3),c(t.pk,8),c('L',4),c(A,6,`F${n}`),c('',3),c('',3),c(tr,9,`I${n}`),c('',3),c('',3),
+     c(tth,7,`IF(AND(G${n}>0,H${n}>0),G${n}/(H${n}*10)*I${m}/100,0)`),c(tac,7,`IF(J${n}<100,L${m}/(1-J${n}/100),0)`),c(tth*A,9,`F${m}*L${m}`),c(tac*A,9,`F${m}*M${m}`),...money(m,kt,t.pk,rt?rt.q:0,x.c.tprice,tac)])}});
+  if(D.n>=from){const cells=Array.from({length:21},()=>c('',10));cells[0]=c('소 계'+(g.sn?' · '+g.sn:''),10);cells[19]=c(sum,11,`SUM(T${from}:T${D.n})`);const n=row(D,cells);D.merges.push('A'+n+':S'+n);dsubs.push({n,v:sum})}});
+ {const cells=Array.from({length:21},()=>c('',10));cells[0]=c('자재비 합계 (부가세 별도)',10);cells[19]=c(dsubs.reduce((a,b)=>a+b.v,0),11,dsubs.map(s=>'T'+s.n).join('+')||'0');const n=row(D,cells);D.merges.push('A'+n+':S'+n)}
+ /* 견적서 시트 */
+ const Q=sheet(),W=(cells,h)=>row(Q,cells,h),mg=a=>Q.merges.push(a);
+ W([c('견 적 서',1)],32);mg('A1:I1');
+ const info=[['수신',V[1],'상호명',SP.n],['현장명',V[3],'주소',SP.a],['견적날짜',V[0],'담당자',SP.m],['유효기간',V[4],'연락처',SP.c]];
+ info.forEach(([a,b,d,e])=>{const n=W([c(a,2),c(b||'',3),c('',3),c('',3),c(d,2),c(e||'',3),c('',3),c('',3),c('',3)]);mg('B'+n+':D'+n);mg('F'+n+':I'+n)});
+ W([]);
+ const qh=W(['No','품명','규격','단위','규격단가','단위단가','기준수량','금액','비고'].map(t=>c(t,2)),20);
+ let no=0;const subs=[];
+ const line=(name,spec,unit,price,qty,note)=>{const n=Q.n+1,pk=spec.v,am=Math.round(qty.v*price.v);W([c(++no,4),c(name,3),spec,c(unit,4),price,c(pk>0?price.v/pk:'',6,`IF(N(C${n})>0,E${n}/C${n},"")`),qty,c(am,6,`ROUND(G${n}*E${n},0)`),c(note||'',3)]);return am};
+ const RS=R.slice().sort((a,b)=>a.sg-b.sg);let from=Q.n+1,sum=0;
+ RS.forEach((r,i)=>{const m=ref[r.k];
+  if(m)sum+=line(r.n,c(m.pk||'',6,DS+'D'+m.r),r.un||'',c(m.p,6,DS+'R'+m.r),c(m.q,6,DS+'P'+m.r),r.m);
+  else{const [q]=ov(r.k,'q',r.q),[p]=ov(r.k,'p',r.p);sum+=line(r.n,c(r.pk||r.s||'',3),r.pk?r.un:'',c(p,5),c(q,5),r.m)}
+  const nx=RS[i+1];if(!nx||nx.sg!==r.sg){const n=W([c('소 계'+(r.sgn?' · '+r.sgn:''),10),...Array.from({length:6},()=>c('',10)),c(sum,11,`SUM(H${from}:H${Q.n})`),c('',10)]);mg('A'+n+':G'+n);subs.push({n,v:sum});from=Q.n+1;sum=0}});
+ if(E.x.length){from=Q.n+1;sum=0;E.x.forEach((x,j)=>{const [q]=ov('x'+j,'q',x.q),[p]=ov('x'+j,'p',x.p);sum+=line(x.n,c(x.s||'',3),'',c(p,5),c(q,5),'')});const n=W([c('소 계 · 추가 항목',10),...Array.from({length:6},()=>c('',10)),c(sum,11,`SUM(H${from}:H${Q.n})`),c('',10)]);mg('A'+n+':G'+n);subs.push({n,v:sum})}
+ const tot=subs.reduce((a,b)=>a+b.v,0),vat=Math.round(tot*.1),foot=(l,v,f)=>{const n=W([c(l,10),...Array.from({length:6},()=>c('',10)),c(v,11,f),c('',10)],20);mg('A'+n+':G'+n);return n};
+ const a1=foot('합 계 (부가가치세 별도)',tot,subs.map(s=>'H'+s.n).join('+')||'0'),a2=foot('VAT (10%)',vat,`ROUND(H${a1}*0.1,0)`);foot('총 합계',tot+vat,`H${a1}+H${a2}`);
+ W([]);W([c('안내사항',12)]);
+ String(E.nt||'· 상기 금액은 부가가치세 별도 금액입니다.\n· 시공 면적·현장 여건에 따라 수량과 금액은 변동될 수 있습니다.\n· 견적 유효기간 이후에는 단가가 변경될 수 있습니다.').split('\n').forEach(t=>{const n=W([c(t,0)]);mg('A'+n+':I'+n)});
+ W([]);{const n=W([c('상기와 같이 견적서를 제출합니다.',14)]);mg('A'+n+':I'+n)}
+ /* XML */
+ const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const cell=(n,i,o)=>{const a=COL[i]+n,s=o.s||0;if(o.f){const str=typeof o.v!='number';return `<c r="${a}" s="${s}"${str?' t="str"':''}><f>${X(o.f)}</f><v>${str?X(o.v):(isFinite(o.v)?o.v:0)}</v></c>`}if(typeof o.v=='number'&&isFinite(o.v))return `<c r="${a}" s="${s}"><v>${o.v}</v></c>`;return o.v===''||o.v==null?`<c r="${a}" s="${s}"/>`:`<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`};
+ const ws=(S,widths,land,head)=>xml+`<worksheet xmlns="${NS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${S.rows.map(r=>`<row r="${r.n}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${r.cells.map((o,i)=>cell(r.n,i,o)).join('')}</row>`).join('')}</sheetData><mergeCells count="${S.merges.length}">${S.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.6" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/>${head?`<headerFooter differentFirst="1"><oddHeader>&amp;C&amp;B&amp;16${head}</oddHeader><firstHeader></firstHeader></headerFooter>`:''}</worksheet>`;
+ const bd='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>',fill=rgb=>`<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/></patternFill></fill>`,font=(sz,b)=>`<font>${b?'<b/>':''}<sz val="${sz}"/><name val="맑은 고딕"/></font>`;
+ /* [numFmt,font,fill,border,align] */
+ const XF=[[0,0,0,0,''],[0,1,0,0,'center'],[0,2,2,1,'center'],[0,0,0,1,'left'],[0,0,0,1,'center'],[3,0,3,1,''],[3,0,0,1,''],[164,0,0,1,''],[0,0,3,1,''],[165,0,0,1,''],[0,2,2,1,'right'],[3,2,2,1,''],[0,2,0,0,''],[0,3,0,0,''],[0,2,0,0,'center']];
+ const styles=xml+`<styleSheet xmlns="${NS}"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.000"/><numFmt numFmtId="165" formatCode="#,##0.0"/></numFmts><fonts count="4">${font(10)}${font(18,1)}${font(10,1)}${font(9)}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFEDEFF3')}${fill('FFFFF6CC')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="${XF.length}">${XF.map(([n,f,fl,b,al])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${fl}" borderId="${b}" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"${al?` horizontal="${al}"`:''}${al=='center'&&fl?' wrapText="1"':al=='left'?' shrinkToFit="1"':''}/></xf>`).join('')}</cellXfs></styleSheet>`;
+ const PK='http://schemas.openxmlformats.org/package/2006/',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ return xlsxZip([['[Content_Types].xml',xml+`<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${CT}worksheet+xml"/></Types>`],
+  ['_rels/.rels',xml+`<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',xml+`<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="견적서" sheetId="1" r:id="rId1"/><sheet name="일위대가표" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'견적서'!$${qh}:$${qh}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">'일위대가표'!$${dh}:$${dh}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+  ['xl/_rels/workbook.xml.rels',xml+`<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${RN}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',ws(Q,[11,30,8,6,13,11,10,15,16],false,'견 적 서')],['xl/worksheets/sheet2.xml',ws(D,[9,10,24,7,5,9,8,8,9,8,6,11,11,9,9,10,11,12,9,13,11],true,'')]])}
+function esShare(){const E=esS();shUni({xlsx:()=>esXlsx(),title:'견적서·일위대가표 생성',name:'견적서_'+(E.no||'')+'_VER'+qtVer(E.no),text:()=>[repText(esDocEl('f')),'',repText(esDocEl('d'))].join('\n'),el:()=>esDocEl('f'),el2:()=>esDocEl('d'),commit:k=>qtCommit(k)})}
 function qvShare(id){const r=qhFind(id);if(!r)return;shUni({title:'견적서 공유',name:'견적서_'+r.no+'_VER'+r.ver,text:()=>repText(document.querySelector('#qv .qvp .esh')),el:()=>document.querySelector('#qv .qvp .esh'),commit:k=>qvAdd(id,k)})}
 if(typeof X==='function')X([['이미지','Image'],['텍스트','Text'],['보고서를 만드는 중…','Building the report…'],['텍스트로 보냅니다 (미리보기)','Sending as text (preview)'],['이미지로 보냅니다','Sending as image'],['A4 보고서 미리보기','A4 report preview'],['이미지·PDF를 만들지 못했습니다 (온라인 연결 필요) · 텍스트로 보내세요','Could not build the image/PDF (online required) · send as text'],['인쇄','Print'],['저장','Save']]);
 
